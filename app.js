@@ -93,11 +93,11 @@ async function reverse(lat, lng) {
   const get = lang => fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=12&lat=${lat}&lon=${lng}&accept-language=${lang}`).then(r => r.json());
   try {
     const [ar, en] = await Promise.all([get('ar'), get('en')]);
-    const pick = a => a && (a.city || a.town || a.village || a.municipality || a.county || a.state) || '';
+    const pick = a => (a && (a.city || a.town || a.village || a.municipality || a.county || a.state) || '').replace(/[\u200e\u200f]/g, '');
     const city = pick(ar.address), cityEn = pick(en.address);
     Object.assign(S.loc, { city, cityEn }); save();
     $('#city').value = city;
-    $('#where').textContent = '📍 ' + (ar.display_name || city).split('،').slice(0, 3).join('،');
+    $('#where').textContent = '📍 ' + (ar.display_name || city).replace(/[\u200e\u200f]/g, '').split(/[،,]\s*/).slice(0, 3).join('، ');
     renderLinks();
   } catch { $('#where').textContent = 'ما قدرت أعرف اسم المنطقة، اكتبي المدينة بإيدك.'; }
 }
