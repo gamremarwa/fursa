@@ -54,6 +54,26 @@ const CATS = {
   shop:    { t: 'محلات وتجارة', ico: '🛍️', c: '#8E44AD', q: ['nwr["shop"]["name"]'] },
   food:    { t: 'مطاعم وفنادق', ico: '🍽️', c: '#D35400', q: ['nwr["amenity"~"^(restaurant|cafe|fast_food)$"]["name"]', 'nwr["tourism"~"^(hotel|guest_house)$"]["name"]'] },
 };
+const PHOTON = {
+  office: ['office'], tech: ['office:it', 'office:telecommunication', 'office:advertising_agency', 'office:newspaper', 'amenity:coworking_space'],
+  ngo: ['office:ngo', 'office:association', 'office:foundation', 'office:charity', 'amenity:community_centre'],
+  edu: ['amenity:school', 'amenity:college', 'amenity:university', 'amenity:kindergarten', 'amenity:language_school', 'amenity:training'],
+  health: ['amenity:hospital', 'amenity:clinic', 'amenity:doctors', 'amenity:dentist', 'amenity:pharmacy'],
+  finance: ['amenity:bank', 'office:insurance', 'office:accountant', 'office:financial'],
+  gov: ['office:government', 'amenity:townhall', 'amenity:post_office', 'amenity:courthouse'],
+  shop: ['shop'], food: ['amenity:restaurant', 'amenity:cafe', 'amenity:fast_food', 'tourism:hotel', 'tourism:guest_house'],
+};
+async function photon(cats, lat, lng, r) {
+  const res = await Promise.all(cats.map(k => fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}&radius=${r / 1000}&limit=50&` + PHOTON[k].map(t => 'osm_tag=' + enc(t)).join('&'))
+    .then(x => { if (!x.ok) throw new Error(x.status); return x.json(); })));
+  const els = [];
+  res.forEach(d => (d.features || []).forEach(f => {
+    const p = f.properties || {};
+    els.push({ type: p.osm_type, id: p.osm_id, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0],
+      tags: { name: p.name, [p.osm_key]: p.osm_value, 'addr:street': p.street, 'addr:city': p.city || p.district } });
+  }));
+  return { elements: els };
+}
 const TYPE_AR = {
   company: 'شركة', it: 'تقنية معلومات', telecommunication: 'اتصالات', advertising_agency: 'وكالة إعلان', newspaper: 'إعلام', coworking: 'مساحة عمل', coworking_space: 'مساحة عمل',
   ngo: 'مؤسسة أهلية', association: 'جمعية', foundation: 'مؤسسة', charity: 'جمعية خيرية', community_centre: 'مركز مجتمعي', school: 'مدرسة', college: 'كلية', university: 'جامعة',
@@ -186,7 +206,9 @@ async function scan() {
   $('#scanBtn').disabled = true; $('#scanBtn').textContent = '⏳ عم بدوّر…';
   $('#places').innerHTML = '<div class="status">عم بجيب الأماكن من الخريطة…</div>';
   try {
-    const data = await overpass(q, n => { if (n) $('#places').innerHTML = `<div class="status">الخادم مزحوم، بجرب خادم ثاني (${n + 1})…</div>`; });
+    let data;
+    try { data = await photon(S.cats, lat, lng, r); } catch { data = null; }
+    if (!data || !data.elements.length) data = await overpass(q, n => { if (n) $('#places').innerHTML = `<div class="status">الخادم مزحوم، بجرب خادم ثاني (${n + 1})…</div>`; });
     const seen = new Set();
     places = data.elements.map(el => {
       const t = el.tags || {}, la = el.lat ?? el.center?.lat, lo = el.lon ?? el.center?.lon;
