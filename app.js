@@ -331,15 +331,15 @@ async function searchRemote() {
   renderRemoteLinks();
   $('#rBtn').disabled = true;
   $('#rList').innerHTML = '<div class="status">عم بجيب الوظائف من 4 مواقع…</div>';
-  const out = [], has = j => !k || k.split(/\s+/).every(w => rtext(j).includes(w));
+  const out = [], kws = k.split(/\s+/).filter(Boolean).map(w => w.length > 5 ? w.replace(/(ers|er|ing|s)$/, '') : w), has = j => !kws.length || kws.every(w => rtext(j).includes(w));
   const tasks = [
     getJ('https://remoteok.com/api').then(d => d.filter(j => j.id).forEach(j => out.push({
       id: 'ro' + j.id, title: j.position, co: j.company, url: j.url, where: j.location || 'Worldwide', tags: (j.tags || []).join(' '), cat: (j.tags || []).slice(0, 3).join(', '),
       date: (j.date || '').slice(0, 10), salary: j.salary_min ? `$${Math.round(j.salary_min / 1000)}k–${Math.round(j.salary_max / 1000)}k` : '', src: 'Remote OK', desc: j.description,
     }))),
-    getJ(`https://jobicy.com/api/v2/remote-jobs?count=100${kw ? '&tag=' + enc(kw) : ''}`).then(d => (d.jobs || []).forEach(j => out.push({
+    getJ('https://jobicy.com/api/v2/remote-jobs?count=100').then(d => (d.jobs || []).forEach(j => out.push({
       id: 'jc' + j.id, title: textOf(j.jobTitle), co: j.companyName, url: j.url, where: j.jobGeo, type: [].concat(j.jobType || []).join(', '), cat: [].concat(j.jobIndustry || []).map(textOf).join(', '),
-      date: (j.pubDate || '').slice(0, 10), salary: j.annualSalaryMin ? `${j.salaryCurrency || '$'} ${j.annualSalaryMin}–${j.annualSalaryMax}` : '', src: 'Jobicy', desc: j.jobDescription, pre: true,
+      date: (j.pubDate || '').slice(0, 10), salary: j.annualSalaryMin ? `${j.salaryCurrency || '$'} ${j.annualSalaryMin}–${j.annualSalaryMax}` : '', src: 'Jobicy', desc: j.jobDescription,
     }))),
     getJ(`https://remotive.com/api/remote-jobs?limit=100${kw ? '&search=' + enc(kw) : ''}`).then(d => (d.jobs || []).forEach(j => out.push({
       id: 'rm' + j.id, title: j.title, co: j.company_name, url: j.url, where: j.candidate_required_location, type: (j.job_type || '').replace(/_/g, ' '), cat: j.category, tags: (j.tags || []).join(' '),
