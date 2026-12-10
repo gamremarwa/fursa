@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فرصة · وظائف وسيرة ذاتية</title>
+<meta name="theme-color" content="#1800AD">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar no-print">
+  <div class="brandmark"><img src="icon.png" alt=""><div><b>فرصة</b><small>وظائف حواليكِ + سيرة ذاتية</small></div></div>
+  <nav class="tabsnav" id="nav">
+    <button data-page="map" class="on">🗺️ حواليّ</button>
+    <button data-page="remote">🌍 عن بُعد</button>
+    <button data-page="cv">✍️ سيرة وخطاب</button>
+    <button data-page="jobs">📌 وظائفي <i id="jobsCount"></i></button>
+    <button data-page="profile">👤 ملفي</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ MAP ============ -->
+  <section class="page" id="page-map">
+    <div class="mapwrap">
+      <aside class="side no-print">
+        <div class="card">
+          <h3>وين بدك تدوّري؟</h3>
+          <div class="row">
+            <button class="btn primary" id="locBtn">📍 موقعي الحالي</button>
+            <select id="radius">
+              <option value="1000">1 كم</option>
+              <option value="3000" selected>3 كم</option>
+              <option value="5000">5 كم</option>
+              <option value="10000">10 كم</option>
+            </select>
+          </div>
+          <p class="hint" id="where">أو اضغطي على أي مكان على الخريطة.</p>
+        </div>
+
+        <div class="card">
+          <h3>منشورات التوظيف بمنطقتك</h3>
+          <label class="f"><span>المسمى أو المجال</span><input id="kw" placeholder="مثلاً: مصممة جرافيك، محاسبة، سوشال ميديا"></label>
+          <label class="f"><span>المدينة</span><input id="city" placeholder="بتنعبى لحالها من موقعك"></label>
+          <div class="links" id="siteLinks"></div>
+          <p class="hint">كل زر بيفتح بحث جاهز بالموقع نفسه، على الكلمة والمدينة.</p>
+        </div>
+
+        <div class="card">
+          <h3>أماكن عمل حواليكِ <small class="muted" id="placesCount"></small></h3>
+          <div class="chips" id="cats"></div>
+          <button class="btn soft wide" id="scanBtn">🔎 دوّري بالمنطقة</button>
+          <div class="list" id="places"></div>
+        </div>
+      </aside>
+      <div id="map"></div>
+    </div>
+  </section>
+
+  <!-- ============ REMOTE ============ -->
+  <section class="page hidden" id="page-remote">
+    <div class="narrow">
+      <div class="card">
+        <h3>وظائف حقيقية عن بُعد (مفتوحة الآن)</h3>
+        <p class="hint">من مواقع بتعطي قوائمها مجاناً (Remotive و Arbeitnow). أغلبها بالإنجليزي، والبحث كمان بالإنجليزي.</p>
+        <div class="row">
+          <input id="rkw" placeholder="مثلاً: designer, marketing, writer, support">
+          <button class="btn primary" id="rBtn">بحث</button>
+        </div>
+      </div>
+      <div class="list big" id="rList"></div>
+    </div>
+  </section>
+
+  <!-- ============ CV ============ -->
+  <section class="page hidden" id="page-cv">
+    <div class="cvwrap">
+      <aside class="side no-print">
+        <div class="card">
+          <h3>الوظيفة</h3>
+          <label class="f"><span>المسمى الوظيفي</span><input id="jTitle" placeholder="Graphic Designer"></label>
+          <label class="f"><span>الشركة / الجهة</span><input id="jCo" placeholder="اسم الشركة"></label>
+          <label class="f"><span>المطلوب في الوظيفة (انسخيه من الإعلان كما هو)</span><textarea id="jReq" rows="8" placeholder="- خبرة سنتين بالتصميم&#10;- إتقان Photoshop و Illustrator&#10;- لغة إنجليزية جيدة"></textarea></label>
+          <div class="row">
+            <label class="f grow"><span>لغة السيرة والخطاب</span>
+              <select id="jLang"><option value="ar">عربي</option><option value="en">English</option></select></label>
+          </div>
+          <button class="btn primary wide" id="genBtn">✨ جهّزي السيرة والخطاب</button>
+          <p class="hint" id="profileWarn"></p>
+        </div>
+        <div class="card hidden" id="matchCard">
+          <h3>قدّيش بتناسبك؟ <b class="score" id="score"></b></h3>
+          <ul class="reqs" id="reqs"></ul>
+        </div>
+      </aside>
+
+      <div class="stage">
+        <div class="stagebar no-print hidden" id="stageBar">
+          <div class="seg" id="docTabs">
+            <button data-doc="letter" class="on">خطاب التغطية</button>
+            <button data-doc="cvdoc">السيرة الذاتية</button>
+          </div>
+          <div class="row">
+            <button class="btn ghost sm" id="claudeBtn" title="بينسخ طلب جاهز فيه ملفك والوظيفة">🪄 حسّنيها مع Claude</button>
+            <button class="btn soft sm" id="saveApp">📌 احفظي بوظائفي</button>
+            <button class="btn primary sm" id="printBtn">طباعة / PDF</button>
+          </div>
+        </div>
+        <p class="hint no-print hidden" id="editHint">✏️ تقدري تعدّلي أي كلمة مباشرة على الورقة قبل الطباعة.</p>
+        <div class="empty no-print" id="cvEmpty">
+          <div class="big-ico">✍️</div>
+          <h2>حطي المسمى والمطلوب، وأنا بجهّز لك خطاب تغطية وسيرة ذاتية مفصّلين على الوظيفة.</h2>
+          <p>بعبّيها من معلومات <a href="#" data-goto="profile">ملفك</a> (تعبّيه مرة وحدة)، وبرتّب مهاراتك وخبراتك حسب اللي بيطلبوه.</p>
+        </div>
+        <article class="doc hidden" id="letter" contenteditable="true" spellcheck="false"></article>
+        <article class="doc cv hidden" id="cvdoc" contenteditable="true" spellcheck="false"></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ JOBS ============ -->
+  <section class="page hidden" id="page-jobs">
+    <div class="narrow">
+      <div class="card">
+        <div class="row between">
+          <h3>وظائفي</h3>
+          <button class="btn primary sm" id="addJob">＋ وظيفة</button>
+        </div>
+        <div class="seg" id="jobFilter">
+          <button data-f="all" class="on">الكل</button>
+          <button data-f="saved">محفوظة</button>
+          <button data-f="applied">قدّمت</button>
+          <button data-f="interview">مقابلة</button>
+          <button data-f="offer">عرض</button>
+          <button data-f="rejected">ما زبطت</button>
+        </div>
+      </div>
+      <div class="list big" id="jobList"></div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="page hidden" id="page-profile">
+    <div class="narrow" id="profileForm"></div>
+  </section>
+</main>
+
+<div class="modal hidden" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
