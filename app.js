@@ -76,7 +76,7 @@ function setLoc(lat, lng, lookup, known) {
   S.loc = Object.assign(S.loc || {}, { lat, lng }); save();
   if (meMarker) meMarker.setLatLng([lat, lng]);
   else meMarker = L.marker([lat, lng], { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18] }), zIndexOffset: 1000 }).addTo(map).bindTooltip('إنتِ هون');
-  drawCircle();
+  drawCircle(); renderLinks();
   if (known && known.city) { $('#city').value = known.city; S.loc.city = known.city; S.loc.cityEn = known.cityEn; renderLinks(); }
   if (lookup) reverse(lat, lng);
 }
@@ -131,6 +131,8 @@ function renderLinks() {
     ['🇺🇳', 'وظائف الأمم المتحدة', `https://unjobs.org/countries/occupied-palestinian-territory`],
     ['🧑‍💻', 'مستقل', `https://mostaql.com/projects${kw ? '?keyword=' + enc(kw) : ''}`, 'فريلانس'],
   ];
+  const ll = S.loc ? `@${S.loc.lat.toFixed(5)},${S.loc.lng.toFixed(5)},15z` : '';
+  $('#gmaps').innerHTML = ['شركات', 'مؤسسات', 'مدارس', 'مراكز تدريب', 'مستشفيات', 'بنوك', 'شركة تسويق', 'مطبعة'].map(w => `<a href="https://www.google.com/maps/search/${enc(w)}/${ll}" target="_blank" rel="noopener">📍 ${w}</a>`).join('');
   $('#siteLinks').innerHTML = L_.map(([i, t, u, s]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${i} ${t}${s ? ` <small>${s}</small>` : ''}</a>`).join('');
 }
 ['#kw', '#city'].forEach(s => $(s).addEventListener('input', () => { if (s === '#city' && S.loc) { S.loc.city = $('#city').value; save(); } renderLinks(); }));
@@ -144,14 +146,17 @@ $('#cats').addEventListener('click', e => {
   const k = b.dataset.k; S.cats = S.cats.includes(k) ? S.cats.filter(x => x !== k) : [...S.cats, k]; save(); renderCats();
 });
 
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-async function overpass(q) {
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+async function overpass(q, onTry) {
   let last;
-  for (const u of OVERPASS) {
+  for (let round = 0; round < 2; round++) for (const u of OVERPASS) {
     try {
+      onTry && onTry(round * OVERPASS.length + OVERPASS.indexOf(u));
       const r = await fetch(u, { method: 'POST', body: 'data=' + enc(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-      if (r.ok) return await r.json();
-      last = new Error('HTTP ' + r.status);
+      const t = await r.text();
+      let j; try { j = JSON.parse(t); } catch { last = new Error('bad ' + r.status); continue; }
+      if (j.remark && /error/i.test(j.remark)) { last = new Error(j.remark); continue; }
+      return j;
     } catch (e) { last = e; }
   }
   throw last;
@@ -181,7 +186,7 @@ async function scan() {
   $('#scanBtn').disabled = true; $('#scanBtn').textContent = '⏳ عم بدوّر…';
   $('#places').innerHTML = '<div class="status">عم بجيب الأماكن من الخريطة…</div>';
   try {
-    const data = await overpass(q);
+    const data = await overpass(q, n => { if (n) $('#places').innerHTML = `<div class="status">الخادم مزحوم، بجرب خادم ثاني (${n + 1})…</div>`; });
     const seen = new Set();
     places = data.elements.map(el => {
       const t = el.tags || {}, la = el.lat ?? el.center?.lat, lo = el.lon ?? el.center?.lon;
@@ -199,7 +204,7 @@ async function scan() {
     }).filter(Boolean).sort((a, b) => a.d - b.d);
     drawPlaces();
   } catch (e) {
-    $('#places').innerHTML = '<div class="status">خادم الخريطة مشغول هلّق. جربي كمان دقيقة.</div>';
+    $('#places').innerHTML = '<div class="status">خوادم الخريطة المجانية مزحومة هلّق. جربي كمان دقيقة، أو استعملي أزرار خرائط جوجل فوق.</div>';
   }
   $('#scanBtn').disabled = false; $('#scanBtn').textContent = '🔎 دوّري بالمنطقة';
 }
