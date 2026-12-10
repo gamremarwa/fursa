@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="bar no-print">
@@ -68,12 +68,29 @@
   <section class="page hidden" id="page-remote">
     <div class="narrow">
       <div class="card">
-        <h3>وظائف حقيقية عن بُعد (مفتوحة الآن)</h3>
-        <p class="hint">من مواقع بتعطي قوائمها مجاناً (Remotive و Arbeitnow). أغلبها بالإنجليزي، والبحث كمان بالإنجليزي.</p>
+        <h3>وظائف أونلاين / عن بُعد</h3>
         <div class="row">
-          <input id="rkw" placeholder="مثلاً: designer, marketing, writer, support">
+          <input id="rkw" placeholder="مثلاً: graphic designer, social media, content writer, customer support">
           <button class="btn primary" id="rBtn">بحث</button>
         </div>
+        <p class="hint">البحث بالإنجليزي بيجيب نتائج أكثر. اكتبي كلمة وحدة أو كلمتين.</p>
+      </div>
+
+      <div class="card">
+        <h3>🔗 ابحثي مباشرة بالمواقع الكبيرة <small class="muted">(بتفتح بحث جاهز بكلمتك)</small></h3>
+        <p class="hint" style="margin:0 0 6px"><b>وظائف ودوام عن بُعد</b></p>
+        <div class="links" id="rLinksJobs"></div>
+        <p class="hint" style="margin:10px 0 6px"><b>فريلانس ومشاريع</b></p>
+        <div class="links" id="rLinksFree"></div>
+        <p class="hint" style="margin:10px 0 6px"><b>عربي وخليج</b></p>
+        <div class="links" id="rLinksArab"></div>
+      </div>
+
+      <div class="card">
+        <div class="row between"><h3 style="margin:0">📋 وظائف مفتوحة هلّق <small class="muted" id="rCount"></small></h3>
+          <label class="row" style="font-size:13px;gap:6px;cursor:pointer"><input type="checkbox" id="rWorld" style="width:auto" checked> بس اللي بتقبل من أي دولة</label></div>
+        <div class="chips" id="rSrc" style="margin-top:10px"></div>
+        <p class="hint" style="margin:0">من 4 مواقع بتعطي قوائمها مجاناً (Remote OK، Jobicy، Remotive، Arbeitnow)، والبحث بيصير على كلهم مع بعض.</p>
       </div>
       <div class="list big" id="rList"></div>
     </div>
@@ -156,6 +173,6 @@
 <div class="toast" id="toast"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

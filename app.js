@@ -35,6 +35,7 @@ function go(page) {
   if (page === 'profile') renderProfile();
   if (page === 'jobs') renderJobs();
   if (page === 'cv') checkProfile();
+  if (page === 'remote') { renderRemoteLinks(); if (!remote.length) searchRemote(); }
   location.hash = page;
 }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.page); });
@@ -286,39 +287,97 @@ function drawSavedJobs() {
 /* =====================================================================
    2) REMOTE JOBS — Remotive + Arbeitnow public APIs
    ===================================================================== */
-let remote = [];
+let remote = [], rSrcOff = new Set();
+const SRC = { 'Remote OK': '#0E0B2E', Jobicy: '#14866D', Remotive: '#1800AD', Arbeitnow: '#B7791F' };
+const WORLD = /(worldwide|anywhere|global|emea|mena|middle east|asia|europe|international|^remote$|^$)/i;
+const rtext = j => (j.title + ' ' + j.co + ' ' + (j.cat || '') + ' ' + (j.tags || '')).toLowerCase();
+function renderRemoteLinks() {
+  const kw = $('#rkw').value.trim() || 'designer', k = enc(kw);
+  const mk = arr => arr.map(([i, t, u, s]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${i} ${t}${s ? ` <small>${s}</small>` : ''}</a>`).join('');
+  $('#rLinksJobs').innerHTML = mk([
+    ['💼', 'LinkedIn عن بُعد', `https://www.linkedin.com/jobs/search/?keywords=${k}&f_WT=2&location=Worldwide&sortBy=DD`],
+    ['🔎', 'Google وظائف', `https://www.google.com/search?ibp=htl;jobs&q=${enc('remote ' + kw)}`],
+    ['🟦', 'Indeed', `https://www.indeed.com/jobs?q=${k}&l=Remote&sort=date`],
+    ['🏠', 'We Work Remotely', `https://weworkremotely.com/remote-jobs/search?term=${k}`],
+    ['🏔️', 'Himalayas', `https://himalayas.app/jobs?q=${k}`],
+    ['🧭', 'Working Nomads', `https://www.workingnomads.com/jobs?tag=${k}`],
+    ['🚀', 'Wellfound', `https://wellfound.com/jobs?query=${k}&remote=true`, 'شركات ناشئة'],
+    ['🌐', 'Remote.co', `https://remote.co/remote-jobs/search/?search_keywords=${k}`],
+    ['🧑‍💻', 'Remote OK', `https://remoteok.com/remote-${encodeURIComponent(kw.toLowerCase().replace(/\s+/g, '-'))}-jobs`],
+    ['🗂️', 'Jobicy', `https://jobicy.com/?s=${k}`],
+  ]);
+  $('#rLinksFree').innerHTML = mk([
+    ['🟩', 'Upwork', `https://www.upwork.com/nx/search/jobs/?q=${k}&sort=recency`],
+    ['🔵', 'Freelancer', `https://www.freelancer.com/jobs/?keyword=${k}`],
+    ['🟢', 'Fiverr', `https://www.fiverr.com/search/gigs?query=${k}`, 'شوفي المنافسين والأسعار'],
+    ['🟠', 'PeoplePerHour', `https://www.peopleperhour.com/freelance-jobs?q=${k}`],
+    ['🟣', 'Contra', `https://contra.com/search/projects?query=${k}`],
+    ['🎨', 'Behance Jobs', `https://www.behance.net/joblist?search=${k}`, 'للمصممين'],
+    ['🎨', 'Dribbble Jobs', `https://dribbble.com/jobs?keyword=${k}&location=Anywhere`, 'للمصممين'],
+  ]);
+  $('#rLinksArab').innerHTML = mk([
+    ['🧑‍💻', 'مستقل', `https://mostaql.com/projects?keyword=${k}`],
+    ['🟡', 'خمسات (طلبات)', `https://khamsat.com/community/requests`],
+    ['🧭', 'Bayt عن بُعد', `https://www.google.com/search?tbs=qdr:m&q=${enc('site:bayt.com remote ' + kw)}`],
+    ['💼', 'LinkedIn الإمارات', `https://www.linkedin.com/jobs/search/?keywords=${k}&f_WT=2&location=United%20Arab%20Emirates&sortBy=DD`],
+    ['💼', 'LinkedIn السعودية', `https://www.linkedin.com/jobs/search/?keywords=${k}&f_WT=2&location=Saudi%20Arabia&sortBy=DD`],
+    ['📘', 'فيسبوك', `https://www.facebook.com/search/posts/?q=${enc('مطلوب عن بعد ' + kw)}`],
+    ['🌐', 'فرصة.كوم', `https://www.for9a.com/en/opportunity?type=jobs`],
+  ]);
+}
+const getJ = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
 async function searchRemote() {
-  const kw = $('#rkw').value.trim();
+  const kw = $('#rkw').value.trim(), k = kw.toLowerCase();
+  renderRemoteLinks();
   $('#rBtn').disabled = true;
-  $('#rList').innerHTML = '<div class="status">عم بجيب الوظائف…</div>';
-  const out = [];
+  $('#rList').innerHTML = '<div class="status">عم بجيب الوظائف من 4 مواقع…</div>';
+  const out = [], has = j => !k || k.split(/\s+/).every(w => rtext(j).includes(w));
   const tasks = [
-    fetch(`https://remotive.com/api/remote-jobs?limit=60${kw ? '&search=' + enc(kw) : ''}`).then(r => r.json()).then(d => (d.jobs || []).forEach(j => out.push({
-      id: 'rm' + j.id, title: j.title, co: j.company_name, url: j.url, where: j.candidate_required_location, type: (j.job_type || '').replace(/_/g, ' '), cat: j.category,
-      date: (j.publication_date || '').slice(0, 10), salary: j.salary, src: 'Remotive', desc: j.description,
+    getJ('https://remoteok.com/api').then(d => d.filter(j => j.id).forEach(j => out.push({
+      id: 'ro' + j.id, title: j.position, co: j.company, url: j.url, where: j.location || 'Worldwide', tags: (j.tags || []).join(' '), cat: (j.tags || []).slice(0, 3).join(', '),
+      date: (j.date || '').slice(0, 10), salary: j.salary_min ? `$${Math.round(j.salary_min / 1000)}k–${Math.round(j.salary_max / 1000)}k` : '', src: 'Remote OK', desc: j.description,
     }))),
-    fetch('https://www.arbeitnow.com/api/job-board-api').then(r => r.json()).then(d => {
-      const k = kw.toLowerCase();
-      (d.data || []).filter(j => j.remote && (!k || (j.title + ' ' + (j.tags || []).join(' ')).toLowerCase().includes(k))).forEach(j => out.push({
-        id: 'an' + j.slug, title: j.title, co: j.company_name, url: j.url, where: j.location, type: (j.job_types || []).join(', '), cat: (j.tags || []).slice(0, 3).join(', '),
-        date: j.created_at ? new Date(j.created_at * 1000).toISOString().slice(0, 10) : '', src: 'Arbeitnow', desc: j.description,
-      }));
-    }),
+    getJ(`https://jobicy.com/api/v2/remote-jobs?count=100${kw ? '&tag=' + enc(kw) : ''}`).then(d => (d.jobs || []).forEach(j => out.push({
+      id: 'jc' + j.id, title: textOf(j.jobTitle), co: j.companyName, url: j.url, where: j.jobGeo, type: [].concat(j.jobType || []).join(', '), cat: [].concat(j.jobIndustry || []).map(textOf).join(', '),
+      date: (j.pubDate || '').slice(0, 10), salary: j.annualSalaryMin ? `${j.salaryCurrency || '$'} ${j.annualSalaryMin}–${j.annualSalaryMax}` : '', src: 'Jobicy', desc: j.jobDescription, pre: true,
+    }))),
+    getJ(`https://remotive.com/api/remote-jobs?limit=100${kw ? '&search=' + enc(kw) : ''}`).then(d => (d.jobs || []).forEach(j => out.push({
+      id: 'rm' + j.id, title: j.title, co: j.company_name, url: j.url, where: j.candidate_required_location, type: (j.job_type || '').replace(/_/g, ' '), cat: j.category, tags: (j.tags || []).join(' '),
+      date: (j.publication_date || '').slice(0, 10), salary: j.salary, src: 'Remotive', desc: j.description, pre: true,
+    }))),
+    ...[1, 2, 3].map(p => getJ('https://www.arbeitnow.com/api/job-board-api?page=' + p).then(d => (d.data || []).filter(j => j.remote).forEach(j => out.push({
+      id: 'an' + j.slug, title: j.title, co: j.company_name, url: j.url, where: j.location, type: (j.job_types || []).join(', '), cat: (j.tags || []).slice(0, 3).join(', '), tags: (j.tags || []).join(' '),
+      date: j.created_at ? new Date(j.created_at * 1000).toISOString().slice(0, 10) : '', src: 'Arbeitnow', desc: j.description,
+    })))),
   ];
   const res = await Promise.allSettled(tasks);
   $('#rBtn').disabled = false;
-  remote = out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (!remote.length) {
-    $('#rList').innerHTML = `<div class="status">${res.every(r => r.status === 'rejected') ? 'المواقع ما ردّت هلّق، جربي كمان شوي.' : 'ما في نتائج بهالكلمة. جربي كلمة إنجليزية أعم (مثلاً design).'}</div>`;
+  const seen = new Set();
+  remote = out.filter(j => (j.pre && kw) || has(j)).filter(j => { const key = (j.title + '|' + j.co).toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; })
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  remote.failed = res.every(r => r.status === 'rejected');
+  drawRemote();
+}
+function drawRemote() {
+  const counts = {}; remote.forEach(j => counts[j.src] = (counts[j.src] || 0) + 1);
+  $('#rSrc').innerHTML = Object.keys(SRC).map(s => `<button class="chip ${rSrcOff.has(s) ? '' : 'on'}" data-src="${s}">${s} (${counts[s] || 0})</button>`).join('');
+  const world = $('#rWorld').checked;
+  const list = remote.filter(j => !rSrcOff.has(j.src) && (!world || WORLD.test(String(j.where || '').trim())));
+  $('#rCount').textContent = remote.length ? `(${list.length})` : '';
+  if (!list.length) {
+    $('#rList').innerHTML = `<div class="status">${remote.failed ? 'المواقع ما ردّت هلّق، جربي كمان شوي.' : remote.length ? 'في نتائج بس مش لكل الدول. شيلي علامة "بس اللي بتقبل من أي دولة" لتشوفيها.' : 'ما في نتائج بهالكلمة. جربي كلمة إنجليزية أعم (مثلاً design أو marketing)، أو استعملي أزرار المواقع فوق.'}</div>`;
     return;
   }
-  $('#rList').innerHTML = remote.map(j => `
+  $('#rList').innerHTML = list.slice(0, 200).map(j => `
     <div class="item">
-      <div class="row between"><b>${esc(j.title)}</b><span class="tag">${esc(j.src)}</span></div>
+      <div class="row between"><b>${esc(j.title)}</b><span class="tag" style="background:${SRC[j.src]}14;color:${SRC[j.src]}">${esc(j.src)}</span></div>
       <div class="meta"><span>🏢 ${esc(j.co)}</span>${j.where ? `<span>🌍 ${esc(j.where)}</span>` : ''}${j.type ? `<span>${esc(j.type)}</span>` : ''}${j.date ? `<span>📅 ${esc(j.date)}</span>` : ''}${j.salary ? `<span>💰 ${esc(j.salary)}</span>` : ''}</div>
       <div class="acts"><a href="${esc(j.url)}" target="_blank" rel="noopener">فتح الإعلان ↗</a><button data-rsave="${esc(j.id)}">📌 احفظي</button><button data-rcv="${esc(j.id)}">✍️ سيرة وخطاب إلها</button></div>
-    </div>`).join('');
+    </div>`).join('') + (list.length > 200 ? '<div class="status">في أكثر. ضيّقي البحث بكلمة أدق.</div>' : '');
 }
+$('#rSrc').addEventListener('click', e => { const b = e.target.closest('[data-src]'); if (!b) return; const s = b.dataset.src; rSrcOff.has(s) ? rSrcOff.delete(s) : rSrcOff.add(s); drawRemote(); });
+$('#rWorld').addEventListener('change', drawRemote);
+$('#rkw').addEventListener('input', renderRemoteLinks);
 const textOf = html => { const d = document.createElement('div'); d.innerHTML = String(html || '').replace(/<\/(p|li|h\d|div)>|<br\s*\/?>/gi, '\n'); return d.textContent.replace(/\n\s*\n+/g, '\n').trim(); };
 function reqFromDesc(desc) {
   const t = textOf(desc); const lines = t.split('\n').map(s => s.trim()).filter(s => s.length > 12 && s.length < 260);
